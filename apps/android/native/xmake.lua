@@ -4,6 +4,7 @@ set_languages("c++17")
 add_rules("mode.release", "mode.debug")
 set_policy("package.precompiled", false)
 add_cxflags("-fPIC")
+add_requireconfs("**.python", {version = "3.x", system = true, override = true})
 includes("../../../deps/submodules/minirtc")
 add_requires("openssl3 3.3.2", {system = false, configs = {shared = false}})
 

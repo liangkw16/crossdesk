@@ -53,7 +53,7 @@ function setup_options_and_dependencies(enable_dependencies)
         add_defines("SPDLOG_ACTIVE_LEVEL=SPDLOG_LEVEL_INFO")
     end
 
-    add_requireconfs("**.python", {version = "3.12", override = true, configs = {pgo = false}})
+    add_requireconfs("**.python", {version = "3.x", system = true, override = true})
     -- Keep application and build-tool dependencies on the same OpenSSL release.
     add_requireconfs("**.openssl", "**.openssl3",
         {version = "3.3.2", system = false, override = true})

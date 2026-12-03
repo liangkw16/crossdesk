@@ -10,7 +10,18 @@ fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP_BUNDLE="$1"
-SIGN_IDENTITY="${CROSSDESK_MACOS_SIGN_IDENTITY:--}"
+if [[ -z "${CROSSDESK_MACOS_SIGN_IDENTITY+x}" ]]; then
+    # Auto-select local self-signed "CrossDesk Developer" cert if installed so
+    # macOS TCC permissions persist across local rebuilds.
+    LOCAL_HASH="$(security find-identity -p codesigning 2>/dev/null | awk -F'"' '/"CrossDesk Developer"/ { split($1, a, " "); print a[2]; exit }')"
+    if [[ -n "$LOCAL_HASH" ]]; then
+        SIGN_IDENTITY="$LOCAL_HASH"
+    else
+        SIGN_IDENTITY="-"
+    fi
+else
+    SIGN_IDENTITY="${CROSSDESK_MACOS_SIGN_IDENTITY:--}"
+fi
 SIGN_ARGS=(--force --sign "$SIGN_IDENTITY")
 APP_ARGS=()
 
@@ -21,8 +32,7 @@ case "$SIGN_IDENTITY" in
         APP_ARGS+=(--entitlements "$SCRIPT_DIR/entitlements.plist")
         ;;
     *)
-        echo "CROSSDESK_MACOS_SIGN_IDENTITY must be a full Developer ID Application name or '-'." >&2
-        exit 1
+        # Local self-signed Code Signing certificate (by name or SHA-1 hash).
         ;;
 esac
 
