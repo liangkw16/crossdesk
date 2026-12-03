@@ -280,6 +280,15 @@ inline int ApplyStreamWindowStrings(
   strings.set_privacy_unlock_lock(Text(localization::privacy_unlock_lock[language]));
   strings.set_privacy_enable(Text(localization::privacy_enable[language]));
   strings.set_privacy_disable(Text(localization::privacy_disable[language]));
+  const bool is_zh = (language == 0);
+  strings.set_os_password(Text(is_zh ? "操作系统密码" : "OS Password"));
+  strings.set_os_password_title(Text(is_zh ? "远端操作系统密码" : "Remote OS Password"));
+  strings.set_os_password_hint(Text(
+      is_zh ? "按设备分别加密保存在本机钥匙串，连入锁屏时自动解锁。"
+            : "Saved per device in local Keychain. Auto-unlocks on connect when locked."));
+  strings.set_os_password_clear(Text(is_zh ? "清除" : "Clear"));
+  strings.set_os_password_ok(Text(is_zh ? "确定" : "OK"));
+  strings.set_os_password_cancel(Text(is_zh ? "取消" : "Cancel"));
   strings.set_control_mouse(Text(localization::control_mouse[language]));
   strings.set_release_mouse(Text(localization::release_mouse[language]));
   strings.set_settings(Text(localization::settings[language]));

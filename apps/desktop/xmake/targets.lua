@@ -113,7 +113,7 @@ function setup_targets()
             add_files("apps/desktop/src/platform/macos/system_info.cpp",
                 "apps/desktop/src/platform/macos/screen_lock.cpp",
                 "apps/desktop/src/platform/macos/desktop_automation.mm")
-            add_frameworks("AppKit", "ApplicationServices", {public = true})
+            add_frameworks("AppKit", "ApplicationServices", "Carbon", "Security", {public = true})
         elseif is_os("linux") then
             add_files("apps/desktop/src/platform/linux/system_info.cpp",
                 "apps/desktop/src/platform/linux/screen_lock.cpp",
@@ -378,7 +378,7 @@ function setup_targets()
         elseif is_os("macosx") then
             add_files("apps/desktop/src/platform/macos/privacy/*.mm")
             add_mxxflags("-fobjc-arc")
-            add_frameworks("AppKit", "ApplicationServices", {public = true})
+            add_frameworks("AppKit", "ApplicationServices", "Carbon", "Security", {public = true})
         elseif is_os("linux") then
             add_files("apps/desktop/src/platform/linux/privacy/*.cpp")
             add_syslinks("Xi", {public = true})

@@ -23,6 +23,7 @@
 #include "localization.h"
 #include "filesystem_utf8.h"
 #include "platform.h"
+#include "screen_lock.h"
 #include "rd_log.h"
 #include "runtime/gui_runtime.h"
 #include "screen_capturer.h"
@@ -193,6 +194,18 @@ void PeerEventHandler::OnReceiveDataBuffer(
   MiniRtcPeerPtr* bound_peer =
       handler->IsDirect() ? handler->DirectPeer() : runtime->peer_;
   std::string json_str(data, size);
+  if (json_str.find("\"os_unlock\"") != std::string::npos) {
+    const auto request = nlohmann::json::parse(json_str, nullptr, false);
+    if (request.is_object() && request.value("type", nlohmann::json{}) == "os_unlock") {
+      if (source_id == runtime->control_data_label_ && runtime->IsAuthorizedController(remote_id)) {
+        std::string password = request.value("password", std::string{});
+        if (!password.empty()) {
+          TryAutoUnlockScreenWithPasswordAsync(std::move(password));
+        }
+      }
+      return;
+    }
+  }
   if (json_str.find("\"automation\"") != std::string::npos) {
     const auto request = nlohmann::json::parse(json_str, nullptr, false);
     if (request.is_object() && request.value("type", nlohmann::json{}) == "automation") {
@@ -541,6 +554,20 @@ void PeerEventHandler::OnReceiveDataBuffer(
               handler->IsDirect() ? handler->DirectPeer() : props->peer_,
               message.data(), message.size(),
               props->control_data_label_.c_str());
+        }
+        if (first_advertisement) {
+          std::string os_password;
+          if (ReadRemoteOsPassword(props->DeviceRecordId(), os_password)) {
+            nlohmann::json msg = {{"type", "os_unlock"}, {"password", os_password}};
+            const auto wire = msg.dump();
+            MiniRtcSendReliableDataFrame(
+                handler->IsDirect() ? handler->DirectPeer() : props->peer_,
+                wire.data(), wire.size(),
+                props->control_data_label_.c_str());
+            volatile char* p = os_password.data();
+            for (size_t i = 0; i < os_password.size(); ++i) p[i] = 0;
+            os_password.clear();
+          }
         }
       }
       // client mode

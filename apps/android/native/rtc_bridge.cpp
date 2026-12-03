@@ -563,6 +563,20 @@ extern "C" JNIEXPORT jboolean JNICALL JNI_METHOD(nPrivacy)(
   return !data.empty() &&
       MiniRtcSendReliableDataFrame(s->controller, data.data(), data.size(), kControlStream) == 0;
 }
+extern "C" JNIEXPORT jboolean JNICALL JNI_METHOD(nOsUnlock)(
+    JNIEnv* env, jclass, jlong handle, jbyteArray payload) {
+  auto* s = From(handle);
+  if (!s || !s->controller || s->stopping || !payload) return false;
+  const auto size = env->GetArrayLength(payload);
+  if (size <= 0 || size > 4096) return false;
+  std::string data(static_cast<size_t>(size), '\0');
+  env->GetByteArrayRegion(payload, 0, size, reinterpret_cast<jbyte*>(data.data()));
+  const bool ok = !env->ExceptionCheck() &&
+      MiniRtcSendReliableDataFrame(s->controller, data.data(), data.size(), kControlStream) == 0;
+  volatile char* p = data.data();
+  for (size_t i = 0; i < data.size(); ++i) p[i] = 0;
+  return ok;
+}
 extern "C" JNIEXPORT void JNICALL JNI_METHOD(nFileDirectory)(JNIEnv* env, jclass, jlong handle, jstring directory) {
   auto* s = From(handle); if (s) s->files.SetDirectory(String(env, directory));
 }

@@ -24,6 +24,11 @@ inline auto GetSignalServerSettings(const ConfigCenter& config) {
                   : config.GetDefaultSignalServerPort());
 }
 
+inline bool HasSignalServerSettings(const ConfigCenter& config) {
+  const auto [_, host, port] = GetSignalServerSettings(config);
+  return !host.empty() && port > 0;
+}
+
 }  // namespace crossdesk
 
 #endif

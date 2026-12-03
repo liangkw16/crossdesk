@@ -4,6 +4,7 @@
 #include <SDL3/SDL.h>
 
 #include "rd_log.h"
+#include "signal_server_settings.h"
 #include "unattended_config.h"
 #include "shared_identity.h"
 #include "platform/windows/winrt_apartment.h"
@@ -62,7 +63,8 @@ int GuiApplication::RunUnattended(void* stop_event, void* heartbeat) {
     HandleCredentialRecovery();
     TickLocalHost();
     const auto now = GetTickCount64();
-    if (!peer_ && now >= next_peer_attempt) {
+    if (!peer_ && HasSignalServerSettings(*config_center_) &&
+        now >= next_peer_attempt) {
       next_peer_attempt = now + 3000;
       if (CreateConnectionPeer() != 0) CloseConnectionPeer();
     }

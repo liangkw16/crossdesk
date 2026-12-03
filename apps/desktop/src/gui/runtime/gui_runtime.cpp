@@ -289,6 +289,29 @@ int GuiRuntime::CreateConnectionPeer() {
     params_.user_id = client_id_with_password_;
   }
 
+  // self hosted server config
+  strncpy(signal_server_ip_self_, config_center_->GetSignalServerHost().c_str(),
+          sizeof(signal_server_ip_self_) - 1);
+  signal_server_ip_self_[sizeof(signal_server_ip_self_) - 1] = '\0';
+  int signal_port = config_center_->GetSignalServerPort();
+  if (signal_port > 0) {
+    strncpy(signal_server_port_self_, std::to_string(signal_port).c_str(),
+            sizeof(signal_server_port_self_) - 1);
+    signal_server_port_self_[sizeof(signal_server_port_self_) - 1] = '\0';
+  } else {
+    signal_server_port_self_[0] = '\0';
+  }
+
+  if (signal_server_ip.empty() || signal_server_port <= 0) {
+    params_.signal_server_ip[0] = '\0';
+    params_.signal_server_port = 0;
+    signal_connected_ = false;
+    device_presence_cache_.SetSignalConnected(false);
+    signal_status_ = MiniRtcSignalStatus::MiniRtcSignalClosed;
+    LOG_INFO("No signaling server configured; skipping signaling connection");
+    return 0;
+  }
+
   const bool self_hosted = config_center_->IsSelfHosted();
   const std::string pending_identity =
       settings_.PendingPasswordChangeIdentity(
@@ -325,18 +348,6 @@ int GuiRuntime::CreateConnectionPeer() {
                sizeof(connection_login_identity_) - 1);
   params_.user_id = connection_login_identity_;
 
-  // self hosted server config
-  strncpy(signal_server_ip_self_, config_center_->GetSignalServerHost().c_str(),
-          sizeof(signal_server_ip_self_) - 1);
-  signal_server_ip_self_[sizeof(signal_server_ip_self_) - 1] = '\0';
-  int signal_port = config_center_->GetSignalServerPort();
-  if (signal_port > 0) {
-    strncpy(signal_server_port_self_, std::to_string(signal_port).c_str(),
-            sizeof(signal_server_port_self_) - 1);
-    signal_server_port_self_[sizeof(signal_server_port_self_) - 1] = '\0';
-  } else {
-    signal_server_port_self_[0] = '\0';
-  }
   // peer config
   strncpy((char *)params_.signal_server_ip, signal_server_ip.c_str(),
           sizeof(params_.signal_server_ip) - 1);

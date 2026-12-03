@@ -26,4 +26,10 @@ bool LockScreen() {
   return false;
 }
 
+void TryAutoUnlockScreenWithPasswordAsync(std::string) {}
+bool HasRemoteOsPassword(const std::string&) { return false; }
+bool ReadRemoteOsPassword(const std::string&, std::string&) { return false; }
+bool SaveRemoteOsPassword(const std::string&, const std::string&) { return false; }
+bool ClearRemoteOsPassword(const std::string&) { return false; }
+
 }  // namespace crossdesk

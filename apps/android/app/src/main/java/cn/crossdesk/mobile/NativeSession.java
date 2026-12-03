@@ -406,6 +406,25 @@ final class NativeSession implements AutoCloseable {
         boolean sent=connected&&nSecureAttention(handle);
         ui(()->listener.controlFeedback(sent?L10n.tr("已发送 Ctrl+Alt+Del"):L10n.tr("指令发送失败，请重试")));
     });}
+    void sendOsUnlock(String password, boolean showFeedback) {
+        if (closed || !connected || password == null || password.isEmpty()) return;
+        final byte[] payload;
+        try {
+            JSONObject obj = new JSONObject();
+            obj.put("type", "os_unlock");
+            obj.put("password", password);
+            payload = obj.toString().getBytes(StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            return;
+        }
+        execute(() -> {
+            boolean sent = connected && nOsUnlock(handle, payload);
+            java.util.Arrays.fill(payload, (byte) 0);
+            if (showFeedback) {
+                ui(() -> listener.controlFeedback(sent ? L10n.tr("已发送解锁密码") : L10n.tr("指令发送失败，请重试")));
+            }
+        });
+    }
     void sendFile(android.net.Uri uri){
         if(closed)return;
         if(sendingFile){listener.controlFeedback(L10n.tr("请等待当前文件发送完成"));return;}
@@ -459,6 +478,7 @@ final class NativeSession implements AutoCloseable {
     private static native boolean nClipboard(long handle, byte[] data);
     private static native boolean nSecureAttention(long handle);
     private static native boolean nPrivacy(long handle,int flag,boolean blockLocalInput);
+    private static native boolean nOsUnlock(long handle,byte[] payload);
     private static native void nFileDirectory(long handle,String directory);
     private static native boolean nSendFile(long handle,String path,byte[] name);
     private static native boolean nPumpFiles(long handle);

@@ -40,6 +40,7 @@
 
 #include "crossdesk_ui.h"
 #include "fa_solid_900.h"
+#include "screen_lock.h"
 #include "features/about/about_catalog.h"
 #include "features/feedback/diagnostic_export.h"
 #include "features/file_transfer/transfer_notification_layout.h"
@@ -2630,6 +2631,55 @@ void GuiApplication::BindStreamCallbacks(StreamView& view) {
     std::lock_guard lock(view.session->privacy_status_mutex_);
     view.session->privacy_unlock_notice_ = false;
   });
+  stream->set_os_password_configured(
+      HasRemoteOsPassword(view.session->DeviceRecordId()));
+  const auto send_os_unlock = [&view](std::string password) {
+    const auto& props = view.session;
+    if (password.empty() || !props->peer_ ||
+        props->connection_status_.load() !=
+            MiniRtcConnectionStatus::MiniRtcConnectionConnected) {
+      return;
+    }
+    nlohmann::json msg = {{"type", "os_unlock"}, {"password", password}};
+    const auto wire = msg.dump();
+    MiniRtcSendReliableDataFrame(
+        props->peer_, wire.data(), wire.size(),
+        props->control_data_label_.c_str());
+    volatile char* p = password.data();
+    for (size_t i = 0; i < password.size(); ++i) p[i] = 0;
+    password.clear();
+  };
+  stream->on_trigger_os_unlock([&view, send_os_unlock] {
+    std::string password;
+    if (ReadRemoteOsPassword(view.session->DeviceRecordId(), password)) {
+      send_os_unlock(std::move(password));
+    }
+  });
+  stream->on_save_os_password([this, &view, send_os_unlock](
+                                  const slint::SharedString& pwd) {
+    std::string password(pwd.data(), pwd.size());
+    const bool is_zh = (localization_language_index_ == 0);
+    if (password.empty()) {
+      view.window->set_os_password_error(UiText(
+          is_zh ? "请输入远端操作系统密码" : "Please enter remote OS password"));
+      return false;
+    }
+    if (!SaveRemoteOsPassword(view.session->DeviceRecordId(), password)) {
+      view.window->set_os_password_error(UiText(
+          is_zh ? "写入钥匙串失败，请重试" : "Failed to save password to Keychain"));
+      return false;
+    }
+    view.window->set_os_password_error("");
+    view.window->set_os_password_configured(true);
+    send_os_unlock(std::move(password));
+    return true;
+  });
+  stream->on_clear_os_password([&view] {
+    if (ClearRemoteOsPassword(view.session->DeviceRecordId())) {
+      view.window->set_os_password_configured(false);
+      view.window->set_os_password_error("");
+    }
+  });
   stream->on_toggle_mouse_control([this, &view] {
     const auto& props = view.session;
     if (!props->connection_established_) {
@@ -2925,7 +2975,7 @@ void GuiApplication::Tick() {
   HandleSessionCleanup();
   HandlePasswordChangeResult();
   HandleCredentialRecovery();
-  if (!peer_) {
+  if (!peer_ && HasSignalServerSettings(*config_center_)) {
     signal_connection_indicator_.Reset();
     CreateConnectionPeer();
   }
